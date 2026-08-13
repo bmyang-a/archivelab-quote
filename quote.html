@@ -129,6 +129,8 @@
   <button id="btnSaveOver">덮어쓰기</button>
   <button id="btnLoad">불러오기</button>
   <div class="divider"></div>
+  <button class="save" id="btnGDoc" style="background:#0f9d58;border-color:#0f9d58;">구글문서로 작성</button>
+  <div class="divider"></div>
   <button id="btnJson">JSON</button>
   <button class="primary" id="btnPrint">인쇄·PDF</button>
   <span class="status" id="status">준비</span>
@@ -140,6 +142,7 @@
     <label>API키<input class="cfg wide" id="cfgKey" type="password" placeholder="ntn_... 또는 secret_..."></label>
     <label>DB ID<input class="cfg wide" id="cfgDb" placeholder="32자리"></label>
     <label>프록시(선택)<input class="cfg wide" id="cfgProxy" placeholder="CORS 프록시 URL, 없으면 비움"></label>
+    <label>구글문서 자동생성 URL<input class="cfg wide" id="cfgGscript" placeholder="Apps Script 웹앱 URL (.../exec)"></label>
     <button id="btnCfgSave">설정 저장</button>
     <span class="hint">브라우저에 저장됩니다. 매번 입력할 필요 없음.</span>
   </div>
@@ -702,8 +705,8 @@ function applyState(d){
 const CFG_KEY="alab_quote_cfg";
 function loadCfg(){ try{ return JSON.parse(localStorage.getItem(CFG_KEY))||{}; }catch(_){ return {}; } }
 function saveCfg(c){ localStorage.setItem(CFG_KEY, JSON.stringify(c)); }
-(function initCfg(){ const c=loadCfg(); $("#cfgKey").value=c.key||""; $("#cfgDb").value=c.db||"3ba0f783b157809aaf99f09d67706782"; $("#cfgProxy").value=c.proxy||""; })();
-$("#btnCfgSave").onclick = ()=>{ saveCfg({key:$("#cfgKey").value.trim(),db:$("#cfgDb").value.trim(),proxy:$("#cfgProxy").value.trim()}); setStatus("설정 저장됨","ok"); };
+(function initCfg(){ const c=loadCfg(); $("#cfgKey").value=c.key||""; $("#cfgDb").value=c.db||"3ba0f783b157809aaf99f09d67706782"; $("#cfgProxy").value=c.proxy||""; $("#cfgGscript").value=c.gscript||""; })();
+$("#btnCfgSave").onclick = ()=>{ saveCfg({key:$("#cfgKey").value.trim(),db:$("#cfgDb").value.trim(),proxy:$("#cfgProxy").value.trim(),gscript:$("#cfgGscript").value.trim()}); setStatus("설정 저장됨","ok"); };
 
 /* =================== 노션 API =================== */
 function notionUrl(path){ const c=loadCfg(); const base="https://api.notion.com/v1"+path; return c.proxy?(c.proxy.replace(/\/$/,"")+"/"+base):base; }
@@ -782,6 +785,54 @@ async function notionLoad(){
   }
 }
 $("#btnLoad").onclick = notionLoad;
+
+/* =================== 구글문서 자동생성 =================== */
+function buildGDocPayload(){
+  const M=MODELS[state.type], r=compute();
+  const isDay = M.laborStyle==="day";
+  const laborGroups = state.labor.map(grp=>{
+    if(isDay){
+      return { label:grp.gubun, spec:grp.g, price:grp.p,
+        rows:(grp.rows||[]).map(rr=>({task:rr.task, count:rr.n, days:rr.d, subtotal:Math.round((grp.p||0)*(rr.d||0)*(rr.n||1))})) };
+    }
+    const rows=(grp.rows||[]).map(rr=>({spec:rr.g, price:rr.p, rate:rr.r, count:rr.n, months:rr.m, subtotal:Math.round(rr.p*rr.r/100*rr.n*rr.m)}));
+    return { label:grp.gubun, desc:grp.desc, rows, groupTotal: rows.reduce((s,x)=>s+x.subtotal,0) };
+  });
+  const expItems=(state.exp||[]).map(e=>{
+    if(M.expStyle==="print") return {desc:e.desc,item:e.item,price:e.p,pages:e.pages||1,count:e.c||1,subtotal:Math.round(e.p*(e.pages||1)*(e.c||1))};
+    if(M.expStyle==="content") return {desc:e.desc,price:e.p,count1:e.n||1,count2:e.c||1,subtotal:Math.round(e.p*(e.n||1)*(e.c||1))};
+    if(M.expStyle==="month") return {desc:e.desc,price:e.p,months:e.m||1,subtotal:Math.round(e.p*(e.m||1))};
+    return {item:e.item,desc:e.desc,price:e.p,s:e.s||1,count:e.c||1,subtotal:Math.round(e.p*(e.s||1)*(e.c||1))};
+  });
+  return {
+    type: state.type, style: isDay?"day":"normal", expStyle: M.expStyle||null,
+    meta: {...state.meta},
+    laborGroups, laborTotal:r.labor,
+    expItems, expTotal:r.exp,
+    a:r.a, b:r.b, adj:r.adj,
+    subtotal: M.showSubtotal ? (r.labor+r.exp) : null,
+    supply:r.supply, vat:r.vat, total:r.total, totalKor: korNum(r.total)+"원",
+    dual: !!M.dualTotal,
+    monthly: M.dualTotal ? Math.round(r.total/12) : null,
+    monthlyKor: M.dualTotal ? korNum(Math.round(r.total/12))+"원" : null
+  };
+}
+
+async function sendToGDocs(){
+  const c=loadCfg();
+  if(!c.gscript){ setStatus("구글문서 자동생성 URL 필요 → JSON 열기","err"); $("#drawer").classList.add("open"); return; }
+  try{
+    setStatus("구글문서 생성 중…");
+    const res=await fetch(c.gscript,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(buildGDocPayload())});
+    const data=await res.json();
+    if(!data.ok) throw new Error(data.error||"실패");
+    setStatus("생성 완료 · "+data.quoteNo,"ok");
+    window.open(data.docUrl,"_blank");
+  }catch(err){
+    setStatus("생성 실패: "+err.message,"err");
+  }
+}
+$("#btnGDoc").onclick = sendToGDocs;
 
 /* =================== 시작 =================== */
 state=loadSample("system"); syncPanel(); renderAll();
