@@ -823,7 +823,8 @@ async function sendToGDocs(){
   if(!c.gscript){ setStatus("구글문서 자동생성 URL 필요 → JSON 열기","err"); $("#drawer").classList.add("open"); return; }
   try{
     setStatus("구글문서 생성 중…");
-    const res=await fetch(c.gscript,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(buildGDocPayload())});
+    const target = c.proxy ? (c.proxy.replace(/\/$/,"")+"/"+c.gscript) : c.gscript;
+    const res=await fetch(target,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(buildGDocPayload())});
     const data=await res.json();
     if(!data.ok) throw new Error(data.error||"실패");
     setStatus("생성 완료 · "+data.quoteNo,"ok");
