@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>(주)아카이브랩 견적서 작성기</title>
+<style>
+  :root{--ink:#111;--line:#2b2b2b;--hair:#b8bcc2;--band:#ececec;--ui:#4a5568;--uibg:#f4f5f7;--accent:#1a3d8f;}
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{background:#e8eaed;color:var(--ink);font-family:Arial,"Helvetica Neue",Helvetica,"맑은 고딕","Malgun Gothic",sans-serif;font-size:10pt;line-height:1.4;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  .panel{position:sticky;top:0;z-index:50;background:#fff;border-bottom:1px solid #d2d6dc;padding:8px 14px;display:flex;flex-wrap:wrap;gap:7px 12px;align-items:center;font-size:9pt;color:var(--ui);}
+  .panel strong{color:#111;font-size:9.5pt;}
+  .panel label{display:inline-flex;align-items:center;gap:4px;}
+  .panel select,.panel input{font:inherit;padding:4px 6px;border:1px solid #cbd2d9;border-radius:4px;background:#fff;color:#111;}
+  .panel input[type=text]{width:120px;text-align:right;}
+  button{font:inherit;padding:5px 10px;border:1px solid #cbd2d9;background:var(--uibg);border-radius:4px;cursor:pointer;color:#1f2937;}
+  button:hover{background:#e6e9ed;}
+  button.primary{background:#1f2937;color:#fff;border-color:#1f2937;} button.primary:hover{background:#111;}
+  button.save{background:var(--accent);color:#fff;border-color:var(--accent);} button.save:hover{background:#15316f;}
+  .divider{width:1px;height:20px;background:#e0e3e7;}
+  .hint{font-size:8.5pt;color:#8a9199;}
+  .status{font-size:8.5pt;padding:2px 8px;border-radius:10px;background:#eef;color:#334;}
+  .status.ok{background:#e6f4ea;color:#1e6b34;} .status.err{background:#fdecec;color:#a12;}
+  .drawer{display:none;padding:12px 14px;background:#fbfbfc;border-bottom:1px solid #d2d6dc;}
+  .drawer.open{display:block;}
+  .drawer .row{display:flex;gap:8px;align-items:center;margin-bottom:6px;flex-wrap:wrap;}
+  .drawer textarea{width:100%;height:120px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:8.5pt;padding:8px;border:1px solid #cbd2d9;border-radius:4px;}
+  .drawer input.cfg{padding:4px 6px;border:1px solid #cbd2d9;border-radius:4px;font:inherit;}
+  .drawer input.wide{width:360px;}
+  .sheet{width:175mm;min-height:277mm;margin:16px auto;background:#fff;box-shadow:0 1px 10px rgba(0,0,0,.14);}
+  .pad{padding:13mm 11mm 11mm;display:flex;flex-direction:column;min-height:267mm;}
+  h1.doc{text-align:center;font-size:19pt;font-weight:700;letter-spacing:12px;margin:0 0 8px;text-indent:12px;}
+  .rule-top{border-top:2px solid var(--line);margin-bottom:12px;}
+  .rule-bot{border-bottom:2px solid var(--line);margin-top:2px;}
+  table.head{width:100%;border-collapse:collapse;font-size:8.5pt;}
+  table.head>tbody>tr>td{vertical-align:stretch;padding:0;}
+  .meta{width:100%;border-collapse:collapse;height:100%;}
+  .meta td{padding:2px 0;vertical-align:top;}
+  .meta .lbl{width:52px;font-weight:700;white-space:nowrap;}
+  .meta .val{padding-left:8px;}
+  table.vendor{width:100%;border-collapse:collapse;font-size:7.5pt;height:100%;}
+  table.vendor td{border:none;border-bottom:1px solid var(--hair);padding:2.5px 5px;line-height:1.5;}
+  table.vendor tr:first-child td{border-top:1px solid var(--hair);}
+  .grand{margin:14px 0 4px;border-bottom:1.5px solid var(--line);padding-bottom:4px;}
+  .grand .line{display:flex;align-items:baseline;}
+  .grand .lab{font-size:12pt;font-weight:700;white-space:nowrap;margin-right:12px;}
+  .grand .kor{font-size:12pt;font-weight:700;margin-right:auto;}
+  .grand .num{font-size:12pt;font-weight:700;text-align:right;white-space:nowrap;}
+  .grand .line+.line{margin-top:2px;}
+  .grand-note{font-size:8pt;color:#555;margin-bottom:14px;}
+  .band{background:var(--band);border:1px solid var(--line);border-bottom:none;padding:3px 8px;font-weight:700;font-size:9.5pt;}
+  table.t{width:100%;border-collapse:collapse;font-size:8pt;table-layout:fixed;border-top:1px solid var(--line);}
+  table.t th,table.t td{border-top:1px solid var(--hair);border-bottom:1px solid var(--hair);padding:3px 4px;vertical-align:middle;}
+  table.t thead th{background:#f5f5f5;text-align:center;font-weight:400;}
+  table.t td.c{text-align:center;} table.t td.r{text-align:right;}
+  table.t td.desc{white-space:pre-wrap;vertical-align:top;line-height:1.35;word-break:keep-all;}
+  table.t td.gubun{text-align:center;font-weight:700;word-break:keep-all;white-space:pre-line;}
+  table.t td.spec{text-align:center;white-space:pre-line;word-break:keep-all;line-height:1.3;}
+  table.t td.sum{text-align:right;font-weight:700;}
+  table.t tfoot td{border-top:1px solid var(--line);background:#fafafa;}
+  .section+.section{margin-top:12px;}
+  table.calc{width:100%;border-collapse:collapse;font-size:9pt;margin-top:12px;}
+  table.calc td{border-bottom:1px solid var(--hair);padding:5px 8px;}
+  table.calc tr:first-child td{border-top:1px solid var(--line);}
+  table.calc td.k{font-weight:700;} table.calc td.v{text-align:right;font-weight:700;width:36%;}
+  table.calc tr.total td{border-bottom:2px solid var(--line);border-top:1px solid var(--line);}
+  .footer{margin-top:auto;padding-top:20px;font-size:8pt;color:#333;}
+  .footer a{color:#333;}
+  .logo{font-size:15pt;font-weight:800;letter-spacing:-1px;color:var(--accent);}
+  .logo small{display:block;font-size:6pt;letter-spacing:3px;font-weight:400;}
+  [contenteditable]{outline:none;}
+  [contenteditable]:hover{background:#fdf6d8;}
+  [contenteditable]:focus{background:#fff6bf;box-shadow:inset 0 0 0 1px #d9b800;}
+  .ops{width:24px;text-align:center;white-space:nowrap;border:none!important;background:transparent!important;}
+  .ops button{padding:1px 4px;font-size:8pt;line-height:1.3;border-radius:3px;margin:0 1px;}
+  .pick{font-size:7pt;padding:0;border:none;background:transparent;color:#8a9199;cursor:pointer;width:12px;}
+  .addrow{margin-top:4px;}
+  .attach h2{font-size:11pt;margin:0 0 4px;}
+  .attach p.note{font-size:7.5pt;line-height:1.55;color:#333;margin:6px 0 12px;white-space:pre-wrap;}
+  table.rate{width:100%;border-collapse:collapse;font-size:8pt;}
+  table.rate th,table.rate td{border:1px solid var(--hair);padding:3px 6px;}
+  table.rate th{background:#f5f5f5;font-weight:700;}
+  table.rate td.r{text-align:right;} table.rate td.c{text-align:center;}
+  table.rate td.crit{font-size:7pt;line-height:1.35;white-space:pre-line;}
+  @page{size:A4 portrait;margin:0;}
+  @media print{
+    body{background:#fff;}
+    .panel,.drawer,.no-print{display:none!important;}
+    .sheet{width:210mm;min-height:297mm;margin:0;box-shadow:none;page-break-after:always;}
+    .sheet:last-of-type{page-break-after:auto;}
+    .pad{padding:14mm 15mm;}
+    [contenteditable]:hover,[contenteditable]:focus{background:transparent;box-shadow:none;}
+    table.t tr,table.rate tr{page-break-inside:avoid;}
+    table.t thead{display:table-header-group;}
+  }
+</style>
+</head>
+<body>
+
+<div class="panel">
+  <strong>견적서 작성기</strong>
+  <label>사업유형
+    <select id="bizType">
+      <option value="system">시스템 개발</option>
+      <option value="consulting">컨설팅</option>
+      <option value="db">DB 구축</option>
+      <option value="content">콘텐츠 개발</option>
+      <option value="maintenance">유지보수</option>
+    </select>
+  </label>
+  <button id="btnNew">＋ 새 견적</button>
+  <div class="divider"></div>
+  <label>목표합계(VAT포함)<input type="text" id="target" placeholder="선택"></label>
+  <label>맞춤
+    <select id="fit">
+      <option value="solve">기술료·이윤 역산</option>
+      <option value="round">절사/할인</option>
+      <option value="none">조정없음</option>
+    </select>
+  </label>
+  <div class="divider"></div>
+  <label>단가연도
+    <select id="rateYear"><option value="2026">2026</option><option value="2025">2025</option></select>
+  </label>
+  <label><input type="checkbox" id="showAtt" checked>붙임</label>
+  <div class="divider"></div>
+  <button class="save" id="btnSaveNew">노션에 새로 저장</button>
+  <button id="btnSaveOver">덮어쓰기</button>
+  <button id="btnLoad">불러오기</button>
+  <div class="divider"></div>
+  <button id="btnJson">JSON</button>
+  <button class="primary" id="btnPrint">인쇄·PDF</button>
+  <span class="status" id="status">준비</span>
+</div>
+
+<div class="drawer" id="drawer">
+  <div class="row cfg">
+    <strong style="color:#111;">노션 연동 설정</strong>
+    <label>API키<input class="cfg wide" id="cfgKey" type="password" placeholder="ntn_... 또는 secret_..."></label>
+    <label>DB ID<input class="cfg wide" id="cfgDb" placeholder="32자리"></label>
+    <label>프록시(선택)<input class="cfg wide" id="cfgProxy" placeholder="CORS 프록시 URL, 없으면 비움"></label>
+    <button id="btnCfgSave">설정 저장</button>
+    <span class="hint">브라우저에 저장됩니다. 매번 입력할 필요 없음.</span>
+  </div>
+  <div class="row">
+    <button id="btnExport">현재 내용 → JSON</button>
+    <button id="btnImport">JSON → 불러오기</button>
+    <button id="btnDownload">JSON 파일 다운로드</button>
+    <button id="btnUpload">JSON 파일 열기</button>
+    <input type="file" id="fileInput" accept=".json" style="display:none">
+    <button id="btnCopy">복사</button>
+  </div>
+  <textarea id="json" spellcheck="false"></textarea>
+  <div class="row" id="loadList" style="display:none;margin-top:8px;"></div>
+</div>
+
+<div class="sheet"><div class="pad" id="sheet1"></div></div>
+<div class="sheet attach" id="attachSheet"><div class="pad" id="sheet2"></div></div>
+
+<script>
+/* =================== 단가 데이터 (연도별) =================== */
+const SW_RATES = {
+  "2026":[["IT기획자",578206,11853218,72276],["IT컨설턴트",522340,10707960,65292],["업무분석가",475154,9740667,59394],["데이터분석가",414600,8499309,51825],["IT PM",492039,10086804,61505],["IT아키텍트",541621,11103230,67703],["UI/UX기획/개발자",336666,6901660,42083],["UI/UX디자이너",251671,5159246,31459],["응용SW개발자",378250,7754124,47281],["시스템SW개발자",284888,5840196,35611],["정보시스템운용자",519469,10649117,64934],["IT지원기술자",252196,5170016,31524],["IT마케터",575293,11793500,71912],["IT품질관리자",538638,11042071,67330],["IT테스터",197714,4053137,24714],["IT감리",572934,11745154,71617],["정보보안전문가",507887,10411680,63486]]
+};
+SW_RATES["2025"] = SW_RATES["2026"]; // 2025 SW단가 미제공 → 동일 사용(추후 교체)
+const AC_RATES = {
+  "2026":[["책임연구원","대학 이상 과정 이수 후 해당분야 경력 12년 이상\n석사학위 취득 후 해당분야 8년 이상\n박사학위 또는 기술사자격 취득 후 4년 이상\n기타 동등 이상 경력 소유자",3783728,7567456],["연구원","대학 이상 과정 이수 후 해당분야 경력 7년 이상\n석사학위 취득 후 해당분야 5년 이상\n박사학위 또는 기술사자격 취득자\n기타 동등 이상 경력 소유자",2901312,5802624],["연구보조원","전문대학 이상 과정 이수자\n기타 동등 이상 경력 소유자",1939429,3878858],["보조원","연구수행을 단순보조하는 보조원",1454621,2909242]],
+  "2025":[["책임연구원","대학 이상 과정 이수 후 해당분야 경력 12년 이상\n석사학위 취득 후 해당분야 8년 이상\n박사학위 또는 기술사자격 취득 후 4년 이상\n기타 동등 이상 경력 소유자",3705904,7411808],["연구원","대학 이상 과정 이수 후 해당분야 경력 7년 이상\n석사학위 취득 후 해당분야 5년 이상\n박사학위 또는 기술사자격 취득자\n기타 동등 이상 경력 소유자",2841638,5683276],["연구보조원","전문대학 이상 과정 이수자\n기타 동등 이상 경력 소유자",1899539,3799078],["보조원","연구수행을 단순보조하는 보조원",1424702,2849404]]
+};
+function gradeList(year){
+  return [...SW_RATES[year].map(r=>({n:r[0],p:r[2]})), ...AC_RATES[year].map(r=>({n:r[0],p:r[3]}))];
+}
+function gradePrice(year,name){
+  const g = gradeList(year).find(x=>x.n===name); return g?g.p:0;
+}
+
+/* =================== 유형별 산식 정의 =================== */
+// aBase/bBase: 'labor','labor+exp'
+// aLabel/bLabel, aRate/bRate, roundUnit(절사단위), bMode('solve'|'calc')
+const MODELS = {
+  system:      {name:"시스템 개발", laborTitle:"직접 인건비", expTitle:"직접경비", expStyle:"multi",
+                aLabel:"제경비(직접인건비 × {A}%)", aBase:"labor", aRate:40,
+                bLabel:"기술료((직접인건비 + 제경비) × {B}%)", bBase:"labor+a", bRate:26,
+                adjLabel:"절사", roundUnit:10000},
+  db:          {name:"DB 구축", laborTitle:"직접 인건비", expTitle:null, expStyle:null,
+                aLabel:"제경비(직접인건비 × {A}%)", aBase:"labor", aRate:5,
+                bLabel:"기술료((직접인건비 + 제경비) × {B}%)", bBase:"labor+a", bRate:4.78,
+                adjLabel:"절사", roundUnit:1},
+  consulting:  {name:"컨설팅", laborTitle:"인건비", expTitle:"직접경비", expStyle:"print",
+                aLabel:"일반관리비((인건비 + 경비) × {A}%)", aBase:"labor+exp", aRate:6,
+                bLabel:"이윤((순원가 + 일반관리비) × {B}%)", bBase:"labor+exp+a", bRate:4.92,
+                showSubtotal:true, subtotalLabel:"순원가",
+                adjLabel:"절사(천원단위)", roundUnit:1000},
+  content:     {name:"콘텐츠 개발", laborTitle:"직접 인건비", expTitle:"경비", expStyle:"content",
+                aLabel:"제경비((직접인건비 + 경비) × {A}%)", aBase:"labor+exp", aRate:25,
+                bLabel:"기술료((직접인건비 + 경비 + 제경비) × {B}%)", bBase:"labor+exp+a", bRate:16,
+                adjLabel:"절사(십만단위)", roundUnit:100000},
+  maintenance: {name:"유지보수", laborTitle:"인건비", expTitle:"직접경비", expStyle:"month", laborStyle:"day",
+                aLabel:"제경비(직접인건비 × {A}%)", aBase:"labor", aRate:20,
+                bLabel:"기술료((직접인건비 + 제경비) × {B}%)", bBase:"labor+a", bRate:10,
+                adjLabel:"할인", roundUnit:1, dualTotal:true}
+};
+
+/* =================== 유형별 샘플 =================== */
+function SAMPLES(){ return {
+  system:{
+    meta:{client:"수원시정연구원 수원학연구센터",date:"2027.07.27",company:"(주)아카이브랩",project:"2027년 수원학 디지털 아카이브 구축(2차)",period:"7개월"},
+    target:600000000, fit:"solve", rateYear:"2026",
+    labor:[
+      {gubun:"PM\n(사업총괄)",desc:"사업총괄\n- 이슈/진도 관리\n- 산출물 관리\n- 의사소통",rows:[{g:"IT PM",p:10086804,r:50,n:1,m:7}]},
+      {gubun:"팀원",desc:"T1. 아카이브 관리시스템 구축\n- 협력기관 관리시스템 기능 고도화(검색, 접근권한 등)\n- 확장 서비스페이지 템플릿 등록\n- 기록/전거레코드 등록",rows:[{g:"응용SW개발자",p:7754124,r:80,n:2,m:3}]},
+      {gubun:"팀원",desc:"T2. 아카이브 서비스시스템 구축\n- 특화 콘텐츠 구현\n- 확장 서비스페이지 템플릿 개발\n  ㆍ기능 및 디자인 설계\n  ㆍ기능 및 디자인 구현\n- 검수 및 확장 서비스페이지 오픈",rows:[{g:"응용SW개발자",p:7754124,r:80,n:2,m:4},{g:"UI/UX기획/개발자",p:6901660,r:100,n:1,m:4},{g:"UI/UX디자이너",p:5159246,r:100,n:1,m:4}]},
+      {gubun:"팀원",desc:"T3. 연구과제 수행\n- 수원학자료 정리·기술 (디지털 파일 60만개, 전거레코드 1천건 내외)\n- 특화 콘텐츠 개발 (수량 협의)\n- 협력기관 실무네트워크 체계 운영",rows:[{g:"책임연구원",p:7567456,r:50,n:1,m:7},{g:"연구원",p:5802624,r:50,n:3,m:7},{g:"보조원",p:2909242,r:80,n:5,m:5}]}
+    ],
+    exp:[{item:"호스팅",desc:"서버 호스팅(하자보수 기간)",p:1940000,s:1,c:12},{item:"도메인",desc:"도메인 구독(연간)",p:24000,s:1,c:1},{item:"보안인증서",desc:"SSL(연간)",p:44000,s:1,c:1},{item:"노트북대여",desc:"3인 × 5개월",p:50000,s:4,c:5},{item:"자문비",desc:"3인 × 2회",p:250000,s:3,c:2},{item:"인쇄비",desc:"100쪽 × 10부",p:50,s:100,c:10}]
+  },
+  db:{
+    meta:{client:"한국전통문화대학교",date:"2025.12.08",company:"(주)아카이브랩",project:"한국전통문화대 디지털 아카이브 구축",period:"3개월 (2025.11.20~2026.02.20)"},
+    target:49000000, fit:"solve", rateYear:"2025",
+    labor:[
+      {gubun:"PM\n(사업총괄)",desc:"사업총괄\n- 이슈/진도 관리\n- 산출물 관리\n- 의사소통",rows:[{g:"연구원",p:5683276,r:10,n:1,m:3}]},
+      {gubun:"팀원",desc:"T1. DB구축 : 4,500건 내외\n※ DB구축 대상은 협의하에 진행\n- 전통문화대학교 전용 메타데이터 설계\n- 데이터모델 설계 (엔티티, 메타데이터, 분류체계)\n- 기록 목록 작성",rows:[{g:"연구원",p:5683276,r:50,n:1,m:3},{g:"보조원",p:2849404,r:75,n:3,m:2.5}]},
+      {gubun:"팀원",desc:"T2. 소장자료 디지털화 : 3,500건 내외\n※ 특수유형(도면 등)은 협의하에 진행\n- 디지털화 대상 선별 및 반출입\n- 기록 디지털화(문서/VHS, 카세트테이프 등)",rows:[{g:"연구원",p:5683276,r:50,n:1,m:1},{g:"보조원",p:2849404,r:75,n:2,m:2}]},
+      {gubun:"팀원",desc:"T3. 시스템 구축방안 컨설팅\n- 아카이브 시스템 구축 컨설팅(기본계획)\n- 컨설팅 결과물 보고서 형태로 작성",rows:[{g:"연구원",p:5683276,r:50,n:1,m:1}]}
+    ],
+    exp:[]
+  },
+  consulting:{
+    meta:{client:"대한적십자사",date:"2026.06.15",company:"(주)아카이브랩",project:"대한적십자사 디지털 아카이브 구축을 위한 정보화전략계획(ISP) 수립",period:""},
+    target:100000000, fit:"solve", rateYear:"2026",
+    labor:[
+      {gubun:"PM\n(사업총괄)",desc:"사업총괄\n- 이슈/진도 관리\n- 산출물 관리\n- 의사소통",rows:[{g:"책임연구원",p:7657456,r:50,n:1,m:4}]},
+      {gubun:"팀원",desc:"1. 환경 및 현황분석\n - 경영 및 법제도 환경분석\n - 업무/정보기술, 사례조사, 개선과제\n2. 아카이브시스템 목표모델 수립\n - 정보화 비전 및 전략 수립\n - 업무프로세스, 기능 설계\n3. 아카이브시스템 운영 및 활용방안\n - 아카이브 운영관리 체계\n - 디지털 아카이브 서비스 모델 제시\n4. 이행계획 수립\n - 통합 이행계획 수립\n - 소요자원 산출",rows:[{g:"책임연구원",p:7657456,r:80,n:1,m:4},{g:"연구원",p:5802624,r:80,n:2,m:4},{g:"연구보조원",p:3878858,r:25,n:1,m:4}]}
+    ],
+    exp:[{item:"인쇄비",desc:"보고서 및 자료 인쇄비",p:60,pages:750,c:20}]
+  },
+  content:{
+    meta:{client:"사랑의열매",date:"2026.07.30",company:"(주)아카이브랩",project:"나눔아카이브 기록전시콘텐츠 개발",period:"5개월"},
+    target:22000000, fit:"solve", rateYear:"2026",
+    labor:[
+      {gubun:"온라인 전시\n콘텐츠",desc:"온라인 전시콘텐츠 제작 (3종)\n - 주제 선정 및 콘텐츠 기획\n - 콘텐츠 구성·제작\n - 온라인 게시 및 발행\n ※ 세부 주제는 협의 후 확정",rows:[{g:"UI/UX기획/개발자",p:6901660,r:25,n:1,m:5},{g:"UI/UX디자이너",p:5129246,r:25,n:1,m:2}]},
+      {gubun:"온라인 칼럼",desc:"온라인 칼럼 외부 필진 운영\n - 칼럼 주제 기획\n - 외부 필자 섭외 및 원고 집필(총 3편)\n - 원고비 지급 포함\n - 온라인 게시 및 발행",rows:[{g:"UI/UX기획/개발자",p:6901660,r:25,n:1,m:1}]}
+    ],
+    exp:[{item:"원고료",desc:"칼럼 3편 작성",p:300000,n:1,c:3}]
+  },
+  maintenance:{
+    meta:{client:"한성대학교",date:"2026.02.11",company:"(주)아카이브랩",project:"2026년 한성 디지털 사진 아카이브 유지보수",period:"2026.03.01~2027.02.28"},
+    target:4980000, fit:"round", rateYear:"2026",
+    labor:[
+      {gubun:"유지보수",desc:"",g:"IT지원기술자",p:252196,rows:[
+        {task:"- 시스템 모니터링, 문제 진단, 재설정 및 튜닝\n- DBMS 유지보수\n ㆍDBMS 정기 점검\n ㆍDBMS 장애 발생시 원인파악 및 복구 기술지원\n ㆍDBMS 운영 중 발생되는 오류 수정 지원\n ㆍDB관리 운영 지원\n▶ 월소요시간 80분 = 년 16시간 = 2일\n (주5일, 영업일20일 기준 이하 동일)",n:1,d:2},
+        {task:"- 계약기간 내 공식 릴리즈에 대한 업그레이드\n (Minor Upgrade) 및 유지보수\n▶ 년 1회 투입일 1일",n:1,d:1},
+        {task:"- 해당 소프트웨어의 새로운 기능 및 버그 개선 등 새롭게 취득한 정보의 공유\n- 소프트웨어 사용방법 문의에 대한 대응\n▶ 대응시간 월 1시간 = 년 12시간 = 1.5일",n:1,d:1.5},
+        {task:"- 웹 취약점 진단결과 대응 및 보고서 작성\n▶ 년 1회 투입일 1.5일",n:1,d:1.5},
+        {task:"- 정기점검(분기별) : 분기별 정기점검 상세 보고서 작성\n- 월별 유지보수내역서 작성\n▶ 년4회 회당 투입 0.5일 = 투입일 2일\n▶ 월소요시간 20분 = 년4시간 = 투입일 0.5일",n:1,d:2.5},
+        {task:"- 서버호스팅 서비스관리\n▶ 월소요시간 10분 = 년 2시간 = 투입일 0.25일",n:1,d:0.25},
+        {task:"- DB대량입수 : 반기별 1회\n▶ 년 2회 회당 투입일 1.5일 = 투입일 3일",n:1,d:3}
+      ]}
+    ],
+    exp:[{item:"클라우드 호스팅",desc:"12개월",p:88000,m:12}]
+  }
+};}
+
+/* =================== 상태 =================== */
+let state = null;
+let currentType = "system";
+function loadSample(type){
+  const s = JSON.parse(JSON.stringify(SAMPLES()[type]));
+  s.type = type;
+  s.rates = { a: MODELS[type].aRate, b: MODELS[type].bRate };
+  s.qid = ""; // 노션 페이지 ID (덮어쓰기용)
+  s.quoteNo = "";
+  s.status = "작성중";
+  return s;
+}
+
+/* =================== 유틸 =================== */
+const $ = s=>document.querySelector(s);
+const fmt = n=>(Math.round(n)||0).toLocaleString("ko-KR");
+const num = v=>{const x=Number(String(v).replace(/[^0-9.\-]/g,""));return isFinite(x)?x:0;};
+const esc = s=>String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const DIG=["","일","이","삼","사","오","육","칠","팔","구"],UNI=["","십","백","천"],BIG=["","만","억","조"];
+function four(n){let s="",str=String(n).padStart(4,"0");for(let i=0;i<4;i++){const d=+str[i],pos=3-i;if(!d)continue;s+=(d===1&&pos>0?"":DIG[d])+UNI[pos];}return s;}
+function korNum(n){n=Math.round(n);if(!n)return"영";let s="",i=0;while(n>0){const p=n%10000;if(p)s=four(p)+BIG[i]+s;n=Math.floor(n/10000);i++;}return s;}
+function setStatus(msg,kind){const el=$("#status");el.textContent=msg;el.className="status"+(kind?" "+kind:"");}
+
+/* =================== 계산 엔진 =================== */
+function laborTotal(){
+  const M = MODELS[state.type];
+  let total=0;
+  state.labor.forEach(grp=>{
+    if(M.laborStyle==="day"){
+      (grp.rows||[]).forEach(r=>{ total += Math.round((grp.p||0)*(r.d||0)*(r.n||1)); });
+    } else {
+      (grp.rows||[]).forEach(r=>{ total += Math.round(r.p*r.r/100*r.n*r.m); });
+    }
+  });
+  return total;
+}
+function expTotal(){
+  const M = MODELS[state.type];
+  if(!M.expTitle) return 0;
+  let t=0;
+  (state.exp||[]).forEach(e=>{
+    if(M.expStyle==="print") t += Math.round(e.p*(e.pages||1)*(e.c||1));
+    else if(M.expStyle==="content") t += Math.round(e.p*(e.n||1)*(e.c||1));
+    else if(M.expStyle==="month") t += Math.round(e.p*(e.m||1));
+    else t += Math.round(e.p*(e.s||1)*(e.c||1));
+  });
+  return t;
+}
+function baseVal(key,labor,exp,a){
+  if(key==="labor") return labor;
+  if(key==="labor+exp") return labor+exp;
+  if(key==="labor+a") return labor+a;
+  if(key==="labor+exp+a") return labor+exp+a;
+  return labor;
+}
+function compute(){
+  const M = MODELS[state.type];
+  const labor = laborTotal();
+  const exp = expTotal();
+  const a = Math.floor(baseVal(M.aBase,labor,exp,0) * state.rates.a/100);
+  let b = Math.round(baseVal(M.bBase,labor,exp,a) * state.rates.b/100);
+  let supply, adj=0;
+  const preSupply = labor + exp + a + b;
+  if(state.target>0 && state.fit!=="none"){
+    supply = Math.floor(state.target*10/11);
+    if(state.fit==="solve"){
+      // b를 역산해서 supply 맞춤
+      b = supply - (labor + exp + a);
+      adj = 0;
+    } else { // round: 요율 유지, 끝자리 조정
+      adj = supply - preSupply;
+    }
+  } else {
+    supply = preSupply;
+  }
+  const vat = (state.target>0 && state.fit!=="none") ? (state.target - supply) : Math.round(supply*0.1);
+  const total = supply + vat;
+  return {labor,exp,a,b,adj,supply,vat,total,M};
+}
+
+/* 파트2에서 렌더/이벤트/노션연동 계속 */
+/* =================== 렌더링 =================== */
+function pickSelect(year){
+  return '<select class="pick no-print" data-pick><option value="">▾</option>'+
+    gradeList(year).map(g=>`<option value="${g.p}|${esc(g.n)}">${esc(g.n)}</option>`).join("")+'</select>';
+}
+
+// 규격 텍스트 단어 절단 방지: 슬래시/괄호 기준 줄바꿈 삽입
+function specWrap(name){
+  return String(name)
+    .replace("응용SW개발자","응용\nSW개발자")
+    .replace("시스템SW개발자","시스템\nSW개발자")
+    .replace("UI/UX기획/개발자","UI/UX\n기획/개발자")
+    .replace("UI/UX디자이너","UI/UX\n디자이너")
+    .replace(/^(PM)\(?(사업총괄)\)?$/,"PM\n(사업총괄)");
+}
+
+function renderSheet1(){
+  const M = MODELS[state.type];
+  const m = state.meta, r = compute();
+  let dualHead = state.type==="maintenance";
+  const laborCols = (M.laborStyle==="day")
+    ? `<col style="width:8%"><col style="width:34%"><col style="width:11%"><col style="width:11%"><col style="width:7%"><col style="width:9%"><col style="width:15%"><col style="width:5%">`
+    : `<col style="width:8%"><col style="width:24%"><col style="width:11%"><col style="width:11%"><col style="width:6%"><col style="width:5%"><col style="width:5%"><col style="width:13%"><col style="width:12%"><col style="width:5%">`;
+
+  let html = `
+  <div class="rule-top"></div>
+  <h1 class="doc">견 적 서</h1>
+  <div class="rule-bot"></div>
+  <table class="head" style="margin-top:12px;"><tr>
+    <td style="width:48%;padding-right:6px;">
+      <table class="meta">
+        <tr><td class="lbl">고객명</td><td class="val" contenteditable data-m="client">${esc(m.client)}</td></tr>
+        <tr><td class="lbl">작성일</td><td class="val" contenteditable data-m="date">${esc(m.date)}</td></tr>
+        <tr><td class="lbl">업체명</td><td class="val" contenteditable data-m="company">${esc(m.company)}</td></tr>
+        <tr><td class="lbl">사업명</td><td class="val" contenteditable data-m="project">${esc(m.project)}</td></tr>
+        <tr><td class="lbl">사업기간</td><td class="val" contenteditable data-m="period">${esc(m.period)}</td></tr>
+      </table>
+    </td>
+    <td style="width:52%;">
+      <table class="vendor">
+        <tr><td contenteditable data-v="biz">사업자: 221-81-49180</td><td contenteditable data-v="corp">법인등록: 110111-6094504</td></tr>
+        <tr><td contenteditable data-v="name">상호: (주)아카이브랩</td><td contenteditable data-v="ceo">대표: 안대진</td></tr>
+        <tr><td colspan="2" contenteditable data-v="addr">주소: 서울특별시 종로구 자하문로131, 2층(청운동)</td></tr>
+        <tr><td contenteditable data-v="type">업태: 서비스, 소프트웨어 개발</td><td contenteditable data-v="item">종목: 학술연구, 시스템 개발</td></tr>
+        <tr><td contenteditable data-v="tel">전화: 02-733-3585</td><td contenteditable data-v="mail">이메일: bmyang@archivelab.co.kr</td></tr>
+      </table>
+    </td>
+  </tr></table>`;
+
+  // 합계 금액 (유지보수는 연간/월간 병기)
+  if(dualHead){
+    const monthly = Math.round(r.total/12);
+    html += `<div class="grand">
+      <div class="line"><span class="lab">합 계 금 액 :</span><span class="kor">${korNum(r.total)}원(연간)</span><span class="num">₩ ${fmt(r.total)}</span></div>
+      <div class="line"><span class="lab" style="visibility:hidden">합 계 금 액 :</span><span class="kor">${korNum(monthly)}원(월간)</span><span class="num">₩ ${fmt(monthly)}</span></div>
+    </div>`;
+  } else {
+    html += `<div class="grand"><div class="line">
+      <span class="lab">합 계 금 액 :</span><span class="kor">${korNum(r.total)}원</span><span class="num">₩ ${fmt(r.total)}</span>
+    </div></div>`;
+  }
+  html += `<div class="grand-note">(공급가액+세액)</div>`;
+
+  // ===== 인건비 =====
+  html += `<div class="section"><div class="band">${M.laborTitle}</div><table class="t"><colgroup>${laborCols}</colgroup>`;
+  if(M.laborStyle==="day"){
+    html += `<thead><tr><th rowspan="2">구분</th><th rowspan="2">세부규격</th><th colspan="4">산출근거</th><th rowspan="2">금액</th><th rowspan="2" class="ops no-print"></th></tr>
+      <tr><th>규격</th><th>기준단가</th><th>인원</th><th>투입일수</th></tr></thead><tbody id="laborBody"></tbody>`;
+  } else {
+    html += `<thead><tr><th rowspan="2">구분</th><th rowspan="2">세부규격</th><th colspan="6">산출근거</th><th rowspan="2">금액</th><th rowspan="2" class="ops no-print"></th></tr>
+      <tr><th>규격</th><th>단가</th><th>참여율</th><th>인원</th><th>개월</th><th>소계</th></tr></thead><tbody id="laborBody"></tbody>`;
+  }
+  html += `<tfoot><tr><td colspan="${M.laborStyle==="day"?6:7}" class="c" style="font-weight:700;">${M.laborTitle} 계</td>
+    <td colspan="2" class="sum">₩ ${fmt(r.labor)}</td><td class="ops no-print"></td></tr></tfoot></table>
+    <div class="addrow no-print"><button id="addGroup">＋ 항목 추가</button></div></div>`;
+
+  // ===== 경비 =====
+  if(M.expTitle){
+    html += `<div class="section"><div class="band">${M.expTitle}</div>`;
+    html += renderExpTable(M, r);
+    html += `<div class="addrow no-print"><button id="addExp">＋ 경비 추가</button></div></div>`;
+  }
+
+  // ===== 원가 계산 =====
+  html += `<div class="section"><div class="band">${M.aLabel.split("(")[0].trim()} / ${M.bLabel.split("(")[0].trim()}</div>
+    <table class="t"><colgroup><col style="width:72%"><col style="width:28%"></colgroup><tbody>`;
+  if(M.showSubtotal){
+    // 컨설팅: 순원가 행 (인건비+경비)
+    html += `<tr><td>${M.subtotalLabel}</td><td class="sum">₩ ${fmt(r.labor+r.exp)}</td></tr>`;
+  }
+  html += `<tr><td>${M.aLabel.replace("{A}",`<span contenteditable data-rate="a">${state.rates.a}</span>`)}</td><td class="sum">₩ ${fmt(r.a)}</td></tr>`;
+  html += `<tr><td>${M.bLabel.replace("{B}",`<span contenteditable data-rate="b">${state.rates.b}</span>`)}</td><td class="sum">₩ ${fmt(r.b)}</td></tr>`;
+  if(r.adj!==0) html += `<tr><td>${M.adjLabel}</td><td class="sum">₩ (${fmt(Math.abs(r.adj))})</td></tr>`;
+  html += `</tbody></table></div>`;
+
+  // ===== 요약 =====
+  html += `<table class="calc">
+    <tr><td class="k">공급가액</td><td class="v">₩ ${fmt(r.supply)}</td></tr>
+    <tr><td class="k">부가세액</td><td class="v">₩ ${fmt(r.vat)}</td></tr>`;
+  if(dualHead){
+    html += `<tr class="total"><td class="k">합계(연간)</td><td class="v">₩ ${fmt(r.total)}</td></tr>
+             <tr class="total"><td class="k">합계(월간)</td><td class="v">₩ ${fmt(Math.round(r.total/12))}</td></tr>`;
+  } else {
+    html += `<tr class="total"><td class="k">합계</td><td class="v">₩ ${fmt(r.total)}</td></tr>`;
+  }
+  html += `</table>`;
+
+  html += `<div class="footer"><table style="width:100%;border-collapse:collapse;"><tr>
+    <td style="vertical-align:bottom;">(주)아카이브랩은 기록관리 분야 오픈소스 소프트웨어를 보급·교육·컨설팅하는 기업입니다.<br><a href="http://archivelab.co.kr">http://archivelab.co.kr</a></td>
+    <td style="text-align:right;vertical-align:bottom;width:80px;"><div class="logo">@lab<small>아 카 이 브 랩</small></div></td>
+  </tr></table></div>`;
+
+  $("#sheet1").innerHTML = html;
+  renderLaborBody();
+  if(M.expTitle) renderExpBody();
+}
+
+function renderExpTable(M,r){
+  if(M.expStyle==="print"){
+    return `<table class="t"><colgroup><col style="width:8%"><col style="width:30%"><col style="width:13%"><col style="width:10%"><col style="width:10%"><col style="width:14%"><col style="width:10%"><col style="width:5%"></colgroup>
+      <thead><tr><th>구분</th><th>세부규격</th><th>구분</th><th>단가</th><th>쪽/인원</th><th>부수/횟수</th><th>소계</th><th class="ops no-print"></th></tr></thead>
+      <tbody id="expBody"></tbody>
+      <tfoot><tr><td colspan="6" class="c" style="font-weight:700;">경비 계</td><td class="sum">₩ ${fmt(r.exp)}</td><td class="ops no-print"></td></tr></tfoot></table>`;
+  }
+  if(M.expStyle==="content"){
+    return `<table class="t"><colgroup><col style="width:10%"><col style="width:32%"><col style="width:15%"><col style="width:10%"><col style="width:10%"><col style="width:18%"><col style="width:5%"></colgroup>
+      <thead><tr><th>구분</th><th>세부규격</th><th>단가</th><th>인원</th><th>횟수</th><th>소계</th><th class="ops no-print"></th></tr></thead>
+      <tbody id="expBody"></tbody>
+      <tfoot><tr><td colspan="5" class="c" style="font-weight:700;">경비 계</td><td class="sum">₩ ${fmt(r.exp)}</td><td class="ops no-print"></td></tr></tfoot></table>`;
+  }
+  if(M.expStyle==="month"){
+    return `<table class="t"><colgroup><col style="width:12%"><col style="width:38%"><col style="width:17%"><col style="width:12%"><col style="width:16%"><col style="width:5%"></colgroup>
+      <thead><tr><th>구분</th><th>세부규격</th><th>단가</th><th>개월</th><th>소계</th><th class="ops no-print"></th></tr></thead>
+      <tbody id="expBody"></tbody>
+      <tfoot><tr><td colspan="4" class="c" style="font-weight:700;">경비 계</td><td class="sum">₩ ${fmt(r.exp)}</td><td class="ops no-print"></td></tr></tfoot></table>`;
+  }
+  // multi (시스템)
+  return `<table class="t"><colgroup><col style="width:8%"><col style="width:14%"><col style="width:24%"><col style="width:12%"><col style="width:7%"><col style="width:7%"><col style="width:15%"><col style="width:5%"></colgroup>
+    <thead><tr><th>구분</th><th>항목</th><th>세부규격</th><th>단가</th><th>식</th><th>횟수</th><th>소계</th><th class="ops no-print"></th></tr></thead>
+    <tbody id="expBody"></tbody>
+    <tfoot><tr><td colspan="6" class="c" style="font-weight:700;">경비 계</td><td class="sum">₩ ${fmt(r.exp)}</td><td class="ops no-print"></td></tr></tfoot></table>`;
+}
+
+function renderLaborBody(){
+  const M = MODELS[state.type], year = state.rateYear, tb = $("#laborBody");
+  let h="";
+  if(M.laborStyle==="day"){
+    // 유지보수: 구분/규격/기준단가는 그룹 전체 병합, 세부규격·투입일수는 행마다
+    state.labor.forEach((grp,gi)=>{
+      const rows = grp.rows||[];
+      rows.forEach((r,ri)=>{
+        h+="<tr>";
+        if(ri===0){
+          h+=`<td class="gubun" rowspan="${rows.length}" contenteditable data-k="gubun" data-g="${gi}">${esc(grp.gubun)}</td>`;
+        }
+        h+=`<td class="desc" contenteditable data-k="task" data-g="${gi}" data-r="${ri}">${esc(r.task)}</td>`;
+        if(ri===0){
+          h+=`<td class="spec" rowspan="${rows.length}"><span contenteditable data-k="g" data-g="${gi}">${esc(grp.g)}</span>${pickSelect(year)}</td>`;
+          h+=`<td class="r" rowspan="${rows.length}" contenteditable data-k="p" data-g="${gi}">${fmt(grp.p)}</td>`;
+        }
+        h+=`<td class="c" contenteditable data-k="n" data-g="${gi}" data-r="${ri}">${r.n}</td>`;
+        h+=`<td class="c" contenteditable data-k="d" data-g="${gi}" data-r="${ri}">${r.d}</td>`;
+        h+=`<td class="r">${fmt(Math.round((grp.p||0)*(r.d||0)*(r.n||1)))}</td>`;
+        h+=`<td class="ops no-print">`+(ri===0?`<button data-act="addrow" data-g="${gi}">＋</button>`:"")+`<button data-act="delrow" data-g="${gi}" data-r="${ri}">✕</button></td>`;
+        h+="</tr>";
+      });
+    });
+  } else {
+    // 일반: 구분/세부규격 그룹 병합, 규격/단가/참여율/인원/개월/소계는 행마다. 금액은 그룹 소계.
+    state.labor.forEach((grp,gi)=>{
+      const rows = grp.rows||[];
+      const gsum = rows.reduce((s,r)=>s+Math.round(r.p*r.r/100*r.n*r.m),0);
+      rows.forEach((r,ri)=>{
+        h+="<tr>";
+        if(ri===0){
+          h+=`<td class="gubun" rowspan="${rows.length}" contenteditable data-k="gubun" data-g="${gi}">${esc(specWrap(grp.gubun))}</td>`;
+          h+=`<td class="desc" rowspan="${rows.length}" contenteditable data-k="desc" data-g="${gi}">${esc(grp.desc)}</td>`;
+        }
+        h+=`<td class="spec"><span contenteditable data-k="g" data-g="${gi}" data-r="${ri}">${esc(specWrap(r.g))}</span>${pickSelect(year)}</td>`;
+        h+=`<td class="r" contenteditable data-k="p" data-g="${gi}" data-r="${ri}">${fmt(r.p)}</td>`;
+        h+=`<td class="c" contenteditable data-k="r" data-g="${gi}" data-r="${ri}">${r.r}%</td>`;
+        h+=`<td class="c" contenteditable data-k="n" data-g="${gi}" data-r="${ri}">${r.n}</td>`;
+        h+=`<td class="c" contenteditable data-k="m" data-g="${gi}" data-r="${ri}">${r.m}</td>`;
+        h+=`<td class="r">${fmt(Math.round(r.p*r.r/100*r.n*r.m))}</td>`;
+        if(ri===0) h+=`<td class="sum" rowspan="${rows.length}">₩ ${fmt(gsum)}</td>`;
+        h+=`<td class="ops no-print">`+(ri===0?`<button data-act="addrow" data-g="${gi}">＋</button>`:"")+`<button data-act="delrow" data-g="${gi}" data-r="${ri}">✕</button></td>`;
+        h+="</tr>";
+      });
+    });
+  }
+  tb.innerHTML = h;
+}
+
+function renderExpBody(){
+  const M = MODELS[state.type], tb = $("#expBody");
+  if(!tb) return;
+  let h="";
+  state.exp.forEach((e,i)=>{
+    if(M.expStyle==="print"){
+      h+=`<tr>${i===0?`<td class="gubun" rowspan="${state.exp.length}">일반경비</td>`:""}
+        <td contenteditable data-e="${i}" data-k="desc">${esc(e.desc)}</td>
+        <td class="c" contenteditable data-e="${i}" data-k="item">${esc(e.item)}</td>
+        <td class="r" contenteditable data-e="${i}" data-k="p">${fmt(e.p)}</td>
+        <td class="c" contenteditable data-e="${i}" data-k="pages">${e.pages||1}</td>
+        <td class="c" contenteditable data-e="${i}" data-k="c">${e.c||1}</td>
+        <td class="r">${fmt(Math.round(e.p*(e.pages||1)*(e.c||1)))}</td>
+        <td class="ops no-print"><button data-act="delexp" data-e="${i}">✕</button></td></tr>`;
+    } else if(M.expStyle==="content"){
+      h+=`<tr>${i===0?`<td class="gubun" rowspan="${state.exp.length}">일반경비</td>`:""}
+        <td contenteditable data-e="${i}" data-k="desc">${esc(e.desc)}</td>
+        <td class="r" contenteditable data-e="${i}" data-k="p">${fmt(e.p)}</td>
+        <td class="c" contenteditable data-e="${i}" data-k="n">${e.n||1}</td>
+        <td class="c" contenteditable data-e="${i}" data-k="c">${e.c||1}</td>
+        <td class="r">${fmt(Math.round(e.p*(e.n||1)*(e.c||1)))}</td>
+        <td class="ops no-print"><button data-act="delexp" data-e="${i}">✕</button></td></tr>`;
+    } else if(M.expStyle==="month"){
+      h+=`<tr>${i===0?`<td class="gubun" rowspan="${state.exp.length}">일반경비</td>`:""}
+        <td contenteditable data-e="${i}" data-k="desc">${esc(e.desc)}</td>
+        <td class="r" contenteditable data-e="${i}" data-k="p">${fmt(e.p)}</td>
+        <td class="c" contenteditable data-e="${i}" data-k="m">${e.m||1}</td>
+        <td class="r">${fmt(Math.round(e.p*(e.m||1)))}</td>
+        <td class="ops no-print"><button data-act="delexp" data-e="${i}">✕</button></td></tr>`;
+    } else {
+      h+=`<tr>${i===0?`<td class="gubun" rowspan="${state.exp.length}">경비</td>`:""}
+        <td class="c" contenteditable data-e="${i}" data-k="item">${esc(e.item)}</td>
+        <td contenteditable data-e="${i}" data-k="desc">${esc(e.desc)}</td>
+        <td class="r" contenteditable data-e="${i}" data-k="p">${fmt(e.p)}</td>
+        <td class="c" contenteditable data-e="${i}" data-k="s">${e.s||1}</td>
+        <td class="c" contenteditable data-e="${i}" data-k="c">${e.c||1}</td>
+        <td class="r">${fmt(Math.round(e.p*(e.s||1)*(e.c||1)))}</td>
+        <td class="ops no-print"><button data-act="delexp" data-e="${i}">✕</button></td></tr>`;
+    }
+  });
+  tb.innerHTML = h;
+}
+
+function renderSheet2(){
+  const year = state.rateYear;
+  const nums=["①","②","③","④","⑤","⑥","⑦","⑧","⑨","⑩","⑪","⑫","⑬","⑭","⑮","⑯","⑰"];
+  let sw = SW_RATES[year].map((r,i)=>`<tr><td>${nums[i]} ${esc(r[0])}</td><td class="r">₩${fmt(r[1])}</td><td class="r">₩${fmt(r[2])}</td><td class="r">₩${fmt(r[3])}</td></tr>`).join("");
+  let ac = AC_RATES[year].map(r=>`<tr><td class="c">${esc(r[0])}</td><td class="crit">${esc(r[1])}</td><td class="r">₩${fmt(r[2])}</td><td class="r">₩${fmt(r[3])}</td></tr>`).join("");
+  $("#sheet2").innerHTML = `
+    <h2>붙임1) 인건비 노임단가 기준</h2>
+    <p style="font-weight:700;font-size:9.5pt;margin:16px 0 6px;">${year}년 소프트웨어 기술자 등급별 노임단가 <span style="font-weight:400;font-size:8pt;">(${year}.1.1 ~ ${year}.12.31 적용)</span></p>
+    <table class="rate"><thead><tr><th style="width:40%">구분</th><th>월평균임금</th><th>일평균임금</th><th>시간평균임금</th></tr></thead><tbody>${sw}</tbody></table>
+    <p class="note">※ 본 조사결과는 SW사업에서 SW기술자 인건비 평균값임을 고려하여 활용 가능하며, 수·발주자 간 자율적 협의에 의해 유연하게 적용할 수 있음
+* 「소프트웨어진흥법」 제46조(적정 대가 지급 등) 제4항 '소프트웨어기술자의 인건비 기준'을 지칭함
+* 기본급, 제수당, 상여금, 퇴직급여충당금, 법인부담금(4대보험)을 모두 포함한 결과임
+* 일평균임금 = 월평균임금 ÷ 평균근무일수(20.5일), 시간평균임금 = 일평균임금 ÷ 8시간
+* SW기술자 평균임금은 전년 대비 4.7% 증가함</p>
+    <p style="font-weight:700;font-size:9.5pt;margin:20px 0 6px;">${year}년 학술연구용역 인건비 기준단가 <span style="font-weight:400;font-size:8pt;">(${year}.1.1부터 적용)</span></p>
+    <table class="rate"><thead><tr><th style="width:16%">구분</th><th>기술자격기준</th><th style="width:18%">월 임금(참여율 50%)</th><th style="width:18%">월 임금(참여율 100%)</th></tr></thead><tbody>${ac}</tbody></table>`;
+}
+
+function renderAll(){ renderSheet1(); renderSheet2(); }
+
+/* =================== 입력 처리 =================== */
+document.addEventListener("input", e=>{
+  const t=e.target; if(!t.getAttribute) return;
+  if(t.hasAttribute("data-m")){ state.meta[t.getAttribute("data-m")]=t.textContent; return; }
+  if(t.hasAttribute("data-rate")){ state.rates[t.getAttribute("data-rate")]=num(t.textContent); softRerender(); return; }
+  const g=t.getAttribute("data-g"), k=t.getAttribute("data-k"), ei=t.getAttribute("data-e");
+  if(g!==null && k){
+    const rr=t.getAttribute("data-r");
+    if(k==="gubun"||k==="desc"){ state.labor[+g][k]=t.textContent; }
+    else if(k==="g"){ if(state.type==="maintenance"){state.labor[+g].g=t.textContent;} else {state.labor[+g].rows[+rr].g=t.textContent;} }
+    else if(k==="p"){ if(state.type==="maintenance"){state.labor[+g].p=num(t.textContent);} else {state.labor[+g].rows[+rr].p=num(t.textContent);} }
+    else if(k==="task"){ state.labor[+g].rows[+rr].task=t.textContent; }
+    else { state.labor[+g].rows[+rr][k]=num(t.textContent); }
+    softRerender();
+  } else if(ei!==null && k){
+    const row=state.exp[+ei];
+    row[k]=(k==="item"||k==="desc")?t.textContent:num(t.textContent);
+    softRerender();
+  }
+});
+let softTimer=null;
+function softRerender(){ clearTimeout(softTimer); softTimer=setTimeout(()=>{ renderSheet1(); },250); }
+
+document.addEventListener("change", e=>{
+  if(e.target.hasAttribute && e.target.hasAttribute("data-pick") && e.target.value){
+    const [p,n]=e.target.value.split("|");
+    const span=e.target.closest("td").querySelector("[data-k='g']");
+    const gi=+span.getAttribute("data-g");
+    if(state.type==="maintenance"){ state.labor[gi].g=n; state.labor[gi].p=+p; }
+    else { const ri=+span.getAttribute("data-r"); state.labor[gi].rows[ri].g=n; state.labor[gi].rows[ri].p=+p; }
+    renderSheet1();
+  }
+});
+
+document.addEventListener("click", e=>{
+  const b=e.target.closest("button[data-act]"); if(!b) return;
+  const act=b.getAttribute("data-act"), gi=+b.getAttribute("data-g");
+  if(act==="addrow"){
+    if(state.type==="maintenance") state.labor[gi].rows.push({task:"- 신규 항목\n▶ 투입일 1일",n:1,d:1});
+    else state.labor[gi].rows.push({g:"연구원",p:gradePrice(state.rateYear,"연구원"),r:100,n:1,m:1});
+  }
+  if(act==="delrow"){ const ri=+b.getAttribute("data-r"); state.labor[gi].rows.splice(ri,1); if(!state.labor[gi].rows.length) state.labor.splice(gi,1); }
+  if(act==="delexp") state.exp.splice(+b.getAttribute("data-e"),1);
+  renderSheet1();
+});
+
+$("#addGroup") && (document.addEventListener("click",e=>{
+  if(e.target.id==="addGroup"){
+    if(state.type==="maintenance") state.labor.push({gubun:"유지보수",g:"IT지원기술자",p:gradePrice(state.rateYear,"IT지원기술자"),rows:[{task:"- 신규 항목",n:1,d:1}]});
+    else state.labor.push({gubun:"팀원",desc:"T. 항목명\n- 세부 업무",rows:[{g:"응용SW개발자",p:gradePrice(state.rateYear,"응용SW개발자"),r:100,n:1,m:1}]});
+    renderSheet1();
+  }
+  if(e.target.id==="addExp"){
+    const M=MODELS[state.type];
+    if(M.expStyle==="print") state.exp.push({item:"인쇄비",desc:"항목",p:0,pages:1,c:1});
+    else if(M.expStyle==="content") state.exp.push({item:"항목",desc:"세부",p:0,n:1,c:1});
+    else if(M.expStyle==="month") state.exp.push({item:"항목",desc:"세부",p:0,m:1});
+    else state.exp.push({item:"항목",desc:"세부규격",p:0,s:1,c:1});
+    renderSheet1();
+  }
+}));
+
+/* =================== 패널 이벤트 =================== */
+$("#bizType").onchange = e=>{ if(confirm("사업유형을 바꾸면 현재 내용이 초기화됩니다. 계속할까요?")){ currentType=e.target.value; state=loadSample(currentType); syncPanel(); renderAll(); } else { e.target.value=currentType; } };
+$("#btnNew").onclick = ()=>{ if(confirm("새 견적을 시작할까요? 저장하지 않은 내용은 사라집니다.")){ state=loadSample(currentType); syncPanel(); renderAll(); setStatus("새 견적"); } };
+$("#target").oninput = e=>{ state.target=num(e.target.value); renderSheet1(); };
+$("#fit").onchange = e=>{ state.fit=e.target.value; renderSheet1(); };
+$("#rateYear").onchange = e=>{ state.rateYear=e.target.value; renderAll(); };
+$("#showAtt").onchange = e=>{ $("#attachSheet").style.display=e.target.checked?"":"none"; };
+$("#btnPrint").onclick = ()=>window.print();
+$("#btnJson").onclick = ()=>$("#drawer").classList.toggle("open");
+
+function syncPanel(){
+  $("#bizType").value=state.type; $("#target").value=state.target||""; $("#fit").value=state.fit;
+  $("#rateYear").value=state.rateYear;
+}
+
+/* =================== JSON 내보내기/불러오기 =================== */
+function collectVendor(){ const v={}; document.querySelectorAll("[data-v]").forEach(el=>v[el.getAttribute("data-v")]=el.textContent); return v; }
+function snapshot(){ return JSON.stringify({...state, vendor:collectVendor()}, null, 2); }
+$("#btnExport").onclick = ()=>{ $("#json").value=snapshot(); };
+$("#btnImport").onclick = ()=>{ try{ applyState(JSON.parse($("#json").value)); setStatus("불러옴","ok"); }catch(err){ alert("JSON 오류: "+err.message); } };
+$("#btnCopy").onclick = async ()=>{ if(!$("#json").value) $("#btnExport").onclick(); try{ await navigator.clipboard.writeText($("#json").value); setStatus("복사됨","ok"); }catch(_){ $("#json").select(); } };
+$("#btnDownload").onclick = ()=>{
+  const data=snapshot(); const blob=new Blob([data],{type:"application/json"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob);
+  a.download=(state.quoteNo||("quote_"+state.type))+".json"; a.click();
+};
+$("#btnUpload").onclick = ()=>$("#fileInput").click();
+$("#fileInput").onchange = e=>{ const f=e.target.files[0]; if(!f) return; const rd=new FileReader(); rd.onload=()=>{ try{ applyState(JSON.parse(rd.result)); setStatus("파일 불러옴","ok"); }catch(err){ alert("파일 오류: "+err.message);} }; rd.readAsText(f); };
+
+function applyState(d){
+  state=d; currentType=d.type;
+  // 벤더 정보 복원용 보관
+  state._vendor=d.vendor||null;
+  syncPanel(); renderAll();
+  if(state._vendor) Object.entries(state._vendor).forEach(([k,v])=>{ const el=document.querySelector(`[data-v="${k}"]`); if(el) el.textContent=v; });
+}
+
+/* =================== 노션 설정 (브라우저 저장) =================== */
+const CFG_KEY="alab_quote_cfg";
+function loadCfg(){ try{ return JSON.parse(localStorage.getItem(CFG_KEY))||{}; }catch(_){ return {}; } }
+function saveCfg(c){ localStorage.setItem(CFG_KEY, JSON.stringify(c)); }
+(function initCfg(){ const c=loadCfg(); $("#cfgKey").value=c.key||""; $("#cfgDb").value=c.db||"3ba0f783b157809aaf99f09d67706782"; $("#cfgProxy").value=c.proxy||""; })();
+$("#btnCfgSave").onclick = ()=>{ saveCfg({key:$("#cfgKey").value.trim(),db:$("#cfgDb").value.trim(),proxy:$("#cfgProxy").value.trim()}); setStatus("설정 저장됨","ok"); };
+
+/* =================== 노션 API =================== */
+function notionUrl(path){ const c=loadCfg(); const base="https://api.notion.com/v1"+path; return c.proxy?(c.proxy.replace(/\/$/,"")+"/"+base):base; }
+function notionHeaders(){ const c=loadCfg(); return {"Authorization":"Bearer "+c.key,"Notion-Version":"2022-06-28","Content-Type":"application/json"}; }
+
+async function notionSave(overwrite){
+  const c=loadCfg();
+  if(!c.key||!c.db){ setStatus("API키/DB ID 필요 → JSON 열기","err"); $("#drawer").classList.add("open"); return; }
+  const r=compute();
+  // 견적번호 자동 채번 (없으면)
+  if(!state.quoteNo || !overwrite){
+    const yr=(state.meta.date||"").slice(0,4)||new Date().getFullYear();
+    state.quoteNo = "AL-"+yr+"-"+String(Date.now()).slice(-4);
+  }
+  const props={
+    "견적번호":{title:[{text:{content:state.quoteNo}}]},
+    "고객명":{rich_text:[{text:{content:state.meta.client||""}}]},
+    "사업명":{rich_text:[{text:{content:state.meta.project||""}}]},
+    "작성일":{date:{start:normDate(state.meta.date)}},
+    "견적금액":{number:r.total},
+    "사업성격":{select:{name:MODELS[state.type].name}},
+    "상태":{select:{name:state.status||"작성중"}},
+    "JSON":{rich_text:chunkRichText(snapshot())}  // 2000자 제한 대응: 여러 text 조각으로 분할
+  };
+  try{
+    setStatus("저장 중…");
+    let res;
+    if(overwrite && state.qid){
+      res=await fetch(notionUrl("/pages/"+state.qid),{method:"PATCH",headers:notionHeaders(),body:JSON.stringify({properties:props})});
+    } else {
+      res=await fetch(notionUrl("/pages"),{method:"POST",headers:notionHeaders(),body:JSON.stringify({parent:{database_id:c.db},properties:props})});
+    }
+    const data=await res.json();
+    if(!res.ok){ throw new Error(data.message||("HTTP "+res.status)); }
+    state.qid=data.id;
+    setStatus((overwrite?"덮어쓰기":"새로 저장")+" 완료 · "+state.quoteNo,"ok");
+  }catch(err){
+    if(String(err).includes("Failed to fetch")) setStatus("CORS 차단 → 프록시 필요","err");
+    else setStatus("저장 실패: "+err.message,"err");
+  }
+}
+function normDate(s){ s=(s||"").replace(/\./g,"-").replace(/\s/g,"").replace(/-$/,""); const m=s.match(/(\d{4})-(\d{1,2})-(\d{1,2})/); if(m) return `${m[1]}-${m[2].padStart(2,"0")}-${m[3].padStart(2,"0")}`; return new Date().toISOString().slice(0,10); }
+// 노션 rich_text 한 조각당 2000자 제한 → 여러 조각으로 분할 (불러올 때 plain_text join으로 자동 복원)
+function chunkRichText(str){ const out=[]; for(let i=0;i<str.length;i+=1900){ out.push({text:{content:str.slice(i,i+1900)}}); } return out.length?out:[{text:{content:""}}]; }
+
+$("#btnSaveNew").onclick = ()=>notionSave(false);
+$("#btnSaveOver").onclick = ()=>{ if(!state.qid){ setStatus("먼저 불러오거나 새로 저장하세요","err"); return; } notionSave(true); };
+
+async function notionLoad(){
+  const c=loadCfg();
+  if(!c.key||!c.db){ setStatus("API키/DB ID 필요","err"); $("#drawer").classList.add("open"); return; }
+  try{
+    setStatus("목록 조회 중…");
+    const res=await fetch(notionUrl("/databases/"+c.db+"/query"),{method:"POST",headers:notionHeaders(),body:JSON.stringify({page_size:25,sorts:[{property:"작성일",direction:"descending"}]})});
+    const data=await res.json();
+    if(!res.ok) throw new Error(data.message||("HTTP "+res.status));
+    const list=$("#loadList"); list.style.display="flex"; list.style.flexWrap="wrap"; list.style.gap="6px";
+    list.innerHTML="<strong style='color:#111'>불러올 견적 선택:</strong>";
+    data.results.forEach(pg=>{
+      const no=(pg.properties["견적번호"]?.title?.[0]?.plain_text)||"(무제)";
+      const cl=(pg.properties["고객명"]?.rich_text?.[0]?.plain_text)||"";
+      const btn=document.createElement("button");
+      btn.textContent=no+" · "+cl;
+      btn.onclick=()=>{
+        const jsonText=(pg.properties["JSON"]?.rich_text||[]).map(x=>x.plain_text).join("");
+        try{ const d=JSON.parse(jsonText); d.qid=pg.id; applyState(d); setStatus("불러옴 · "+no,"ok"); $("#drawer").classList.remove("open"); }
+        catch(err){ setStatus("JSON 파싱 실패(내용이 잘렸을 수 있음)","err"); }
+      };
+      list.appendChild(btn);
+    });
+    $("#drawer").classList.add("open");
+    setStatus("목록 "+data.results.length+"건","ok");
+  }catch(err){
+    if(String(err).includes("Failed to fetch")) setStatus("CORS 차단 → 프록시 필요","err");
+    else setStatus("조회 실패: "+err.message,"err");
+  }
+}
+$("#btnLoad").onclick = notionLoad;
+
+/* =================== 시작 =================== */
+state=loadSample("system"); syncPanel(); renderAll();
+
+</script>
+<!-- SPLIT -->
+</body>
+</html>
